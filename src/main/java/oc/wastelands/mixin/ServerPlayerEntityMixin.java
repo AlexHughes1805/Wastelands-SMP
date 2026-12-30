@@ -4,6 +4,8 @@ package oc.wastelands.mixin;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
+import net.minecraft.world.TeleportTarget;
+import oc.wastelands.factions.FactionSpawns;
 import oc.wastelands.factions.FactionStorage;
 
 
@@ -16,6 +18,29 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ServerPlayerEntity.class)
 public class ServerPlayerEntityMixin
 {
+    @Inject(method = "getRespawnTarget", at = @At("RETURN"), cancellable = true)
+    private void wastelands$factionRespawn(boolean death, TeleportTarget.PostDimensionTransition transition,
+        CallbackInfoReturnable<TeleportTarget> cir)
+    {
+        ServerPlayerEntity player = (ServerPlayerEntity)(Object)this;
+        var server = player.getEntityWorld().getServer();
+        var personalSpawn = player.getRespawn();
+        TeleportTarget vanillaTarget = cir.getReturnValue();
+        boolean dimensionAvailable = personalSpawn != null
+            && server.getWorld(personalSpawn.respawnData().getDimension()) != null;
+        if (!FactionSpawns.useFactionSpawn(death, personalSpawn != null,
+            vanillaTarget.missingRespawnBlock(), dimensionAvailable))
+        {
+            return;
+        }
+        String faction = FactionStorage.get(server).factionGet(player.getUuid());
+        TeleportTarget factionTarget = FactionSpawns.target(server, faction, vanillaTarget.missingRespawnBlock(), transition);
+        if (factionTarget != null)
+        {
+            cir.setReturnValue(factionTarget);
+        }
+    }
+
     @Inject(method = "getPlayerListName", at = @At("HEAD"), cancellable = true)
     private void wastelands$playerListName(CallbackInfoReturnable<Text> cir)
     {

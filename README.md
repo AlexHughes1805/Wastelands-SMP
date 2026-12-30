@@ -20,6 +20,14 @@ If you are not already in a faction, use `/oc factionJoin zephyr` or `/oc factio
 
 Use `/oc factionRemove`, then reply `y` or `n` in chat to confirm or cancel. Other messages are sent normally; the confirmation remains pending until answered, the faction changes, or the player disconnects.
 
+Admins can set faction spawns at their current position and dimension with `/oc admin factionSpawnSet zephyr` or `/oc admin factionSpawnSet terra`. They can visit them with `/oc admin factionSpawnTeleport zephyr` or `/oc admin factionSpawnTeleport terra`.
+
+To remove one, use `/oc admin factionSpawnRemove zephyr` or `/oc admin factionSpawnRemove terra`.
+
+Faction spawns are saved with the server world and persist across restarts. Changes are written during normal world saves, including `/save-all` and a clean server shutdown.
+
+Joining a faction sends the player to its spawn. On death, the faction spawn is used when the player has no usable personal respawn point; beds and respawn anchors take priority. If a faction spawn is not configured or its dimension is unavailable, normal Minecraft respawning is used.
+
 ## License
 
 This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
