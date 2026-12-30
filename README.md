@@ -1,4 +1,4 @@
-# Wormhole SMP
+![Logo saying 'WORMHOLE SMP' in fluorescent colours](src/client/resources/assets/wastelands-smp/textures/gui/wormhole_logo.png)
 - Minecraft version: 1.21.11
 - Java version: 21
 
