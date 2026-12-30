@@ -6,7 +6,8 @@
 	"client": [
 		"PlayerEntityRendererMixin",
 		"PlayerEntityRenderStateMixin",
-		"PlayerListStatusMixin"
+		"PlayerListStatusMixin",
+		"TitleScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
