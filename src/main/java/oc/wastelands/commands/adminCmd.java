@@ -9,14 +9,46 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
+import oc.wastelands.augments.AugmentRegistry;
+import oc.wastelands.augments.AugmentStorage;
 import oc.wastelands.factions.FactionStorage;
+import oc.wastelands.species.SpeciesRegistry;
+import oc.wastelands.species.SpeciesStorage;
 
 public class adminCmd
 {
     public static void attach(LiteralArgumentBuilder<ServerCommandSource> root)
     {
+        var speciesTarget = CommandManager.argument("player", EntityArgumentType.player());
+        for (String speciesName : SpeciesRegistry.SPECIES.keySet().stream().sorted().toList())
+        {
+            speciesTarget.then(CommandManager.literal(speciesName).executes(ctx -> {
+                ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
+                SpeciesStorage.get(ctx.getSource().getServer()).speciesSet(target.getUuid(), speciesName);
+                SpeciesStorage.abilities(target);
+                ctx.getSource().sendFeedback(
+                    () -> Text.literal("Set " + target.getName().getString() + "'s species to " + speciesName), true);
+                return 1;
+            }));
+        }
+
+        var augmentTarget = CommandManager.argument("player", EntityArgumentType.player());
+        for (String augmentName : AugmentRegistry.AUGMENT.keySet().stream().sorted().toList())
+        {
+            augmentTarget.then(CommandManager.literal(augmentName).executes(ctx -> {
+                ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
+                AugmentStorage.get(ctx.getSource().getServer()).augmentSet(target.getUuid(), augmentName);
+                AugmentStorage.abilities(target);
+                ctx.getSource().sendFeedback(
+                    () -> Text.literal("Set " + target.getName().getString() + "'s augment to " + augmentName), true);
+                return 1;
+            }));
+        }
+
         root.then(CommandManager.literal("admin")
         .requires(CommandManager.requirePermissionLevel(CommandManager.OWNERS_CHECK))
+        .then(CommandManager.literal("speciesSet").then(speciesTarget))
+        .then(CommandManager.literal("augmentSet").then(augmentTarget))
         .then(CommandManager.literal("factionSet")
             .then(CommandManager.argument("player", EntityArgumentType.player())
                 .then(CommandManager.literal("zephyr")
@@ -34,13 +66,10 @@ public class adminCmd
                             return 0;
                         }
 
+                        FactionLeave.cancelForFactionChange(target);
                         storage.factionSet(target.getUuid(), "Zephyr");
 
-                        ctx.getSource().getServer().getPlayerManager().broadcast((Text.literal(target.getName().getString()).formatted(Formatting.GOLD))
-                            .append((Text.literal(" joined the faction: ")).formatted(Formatting.WHITE))
-                            .append(Text.literal("Zephyr").formatted(Formatting.AQUA, Formatting.UNDERLINE)),
-                            false);
-                        FactionStorage.refreshPlayerListName(ctx.getSource().getServer(), target);
+                        FactionStorage.announceJoin(ctx.getSource().getServer(), target, "Zephyr", Formatting.AQUA);
                         return 1;
                     }
                 ))
@@ -59,14 +88,10 @@ public class adminCmd
                             return 0;
                         }
 
+                        FactionLeave.cancelForFactionChange(target);
                         storage.factionSet(target.getUuid(), "Terra");
 
-                        ctx.getSource().getServer().getPlayerManager().broadcast((Text.literal(target.getName().getString()).formatted(Formatting.GOLD))
-                            .append((Text.literal(" joined the faction: ")).formatted(Formatting.WHITE))
-                            .append(Text.literal("Terra").formatted(Formatting.DARK_GREEN, Formatting.UNDERLINE)),
-                        false);
-
-                        FactionStorage.refreshPlayerListName(ctx.getSource().getServer(), target);
+                        FactionStorage.announceJoin(ctx.getSource().getServer(), target, "Terra", Formatting.DARK_GREEN);
                         return 1;
                     }
                 )))
@@ -89,6 +114,7 @@ public class adminCmd
                             return 0;
                         }
 
+                        FactionLeave.cancelForFactionChange(target);
                         storage.factionRemove(target.getUuid());
 
                         ctx.getSource().getServer().getPlayerManager().broadcast((Text.literal(target.getName().getString()).formatted(Formatting.AQUA))

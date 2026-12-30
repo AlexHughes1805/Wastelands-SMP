@@ -19,6 +19,16 @@ public class AugmentState extends PersistentState
 
     private final Map<UUID, String> augments = new HashMap<>();
 
+    public boolean augmentChoose(UUID uuid, String augment)
+    {
+        if (augments.containsKey(uuid))
+        {
+            return false;
+        }
+        augmentSet(uuid, augment);
+        return true;
+    }
+
     public void augmentSet(UUID uuid, String augment)
     {
         augments.put(uuid, augment);

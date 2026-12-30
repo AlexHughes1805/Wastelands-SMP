@@ -13,6 +13,7 @@ public class commandRoot
 
         adminCmd.attach(root);
         playerCmd.attach(root);
+        FactionLeave.attach(root);
         slimeCmd.attach(root);
         humanCmd.attach(root);
 

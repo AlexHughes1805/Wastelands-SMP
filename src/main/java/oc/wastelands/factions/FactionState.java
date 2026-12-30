@@ -19,6 +19,16 @@ public class FactionState extends PersistentState
 
     private final Map<UUID, String> factions = new HashMap<>();
 
+    public boolean factionJoin(UUID uuid, String faction)
+    {
+        if (!"none".equals(factionGet(uuid)))
+        {
+            return false;
+        }
+        factionSet(uuid, faction);
+        return true;
+    }
+
     public void factionSet(UUID uuid, String faction)
     {
         factions.put(uuid,faction);

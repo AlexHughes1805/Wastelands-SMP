@@ -21,6 +21,16 @@ public class SpeciesState extends PersistentState
 
     private final Map<UUID, String> species = new HashMap<>();
 
+    public boolean speciesChoose(UUID uuid, String speciesName)
+    {
+        if (species.containsKey(uuid))
+        {
+            return false;
+        }
+        speciesSet(uuid, speciesName);
+        return true;
+    }
+
     public void speciesSet(UUID uuid, String speciesName)
     {
         species.put(uuid, speciesName);

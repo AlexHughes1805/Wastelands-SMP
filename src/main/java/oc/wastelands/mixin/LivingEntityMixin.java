@@ -14,7 +14,7 @@ import oc.wastelands.species.SpeciesStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
@@ -45,14 +45,7 @@ public class LivingEntityMixin
         }
     }
 
-    @ModifyArg(
-        method = "applyDamage",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/entity/LivingEntity;setHealth(F)V"
-        ),
-        index = 0
-    )
+    @ModifyVariable(method = "applyDamage", at = @At("HEAD"), argsOnly = true)
     private float wastelands$modifyDamage(float originalDamage)
     {
         LivingEntity entity = (LivingEntity)(Object)this;
@@ -63,16 +56,6 @@ public class LivingEntityMixin
 
         Species species = SpeciesStorage.getSpeciesObj(player);
         Augment augment = AugmentStorage.getAugmentObj(player);
-        String playerSpecies = SpeciesStorage.speciesGet(player);
-        String playerAugment = AugmentStorage.augmentGet(player);
-
-        float damage = originalDamage * (float)species.damageMultiplier;
-
-        if(playerSpecies == "human" && playerAugment == "reducedDamage")
-        {
-            damage *= augment.damageMultiplier;
-        }
-
-        return damage;
+        return originalDamage * (float)species.damageMultiplier * (float)augment.damageMultiplier;
     }
 }

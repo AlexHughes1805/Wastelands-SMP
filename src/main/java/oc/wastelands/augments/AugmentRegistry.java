@@ -29,7 +29,7 @@ public class AugmentRegistry
 
         AUGMENT.put("noFallDamage", new Augment(
             false,
-            false,
+            true,
             false,
             1.0,
             1.0,
@@ -39,13 +39,13 @@ public class AugmentRegistry
         AUGMENT.put("slowHunger", new Augment(
             false,
             false,
-            false,
+            true,
             1.0,
             1.0,
             1.0
         ));
 
-        AUGMENT.put("reducedDamge", new Augment(
+        AUGMENT.put("reducedDamage", new Augment(
             false,
             false,
             false,
@@ -80,6 +80,10 @@ public class AugmentRegistry
 
     public static Augment get(String name)
     {
+        if ("reducedDamge".equals(name))
+        {
+            name = "reducedDamage";
+        }
         return AUGMENT.getOrDefault(name, AUGMENT.get("none"));
     }
 }

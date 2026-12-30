@@ -10,6 +10,8 @@ import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import oc.wastelands.augments.Augment;
+import oc.wastelands.augments.AugmentStorage;
 import oc.wastelands.network.SyncMaxFoodPayload;
 import oc.wastelands.species.Species;
 import oc.wastelands.species.SpeciesRegistry;
@@ -58,13 +60,14 @@ public class SpeciesStorage
     public static void abilities(ServerPlayerEntity player)
     {
         Species species = getSpeciesObj(player);
+        Augment augment = AugmentStorage.getAugmentObj(player);
         
         // flying
         //player.getAbilities().allowFlying = species.canFly;
         player.sendAbilitiesUpdate();
 
         //nightvision
-        if(species.nightVision)
+        if(species.nightVision || augment.nightVision)
         {
             player.addStatusEffect(new StatusEffectInstance(
                 StatusEffects.NIGHT_VISION, 999999, 0, true, false
@@ -79,7 +82,7 @@ public class SpeciesStorage
         EntityAttributeInstance speed = player.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
         if (speed != null)
         {
-            speed.setBaseValue(0.1 * species.speedMultiplier);
+            speed.setBaseValue(0.1 * species.speedMultiplier * augment.speedMultiplier);
         }
 
         boolean mammalfolk = "mammalfolk".equalsIgnoreCase(speciesGet(player));
@@ -116,9 +119,10 @@ public class SpeciesStorage
         ServerPlayNetworking.send(player, new SyncMaxFoodPayload(maxFoodLevel));
 
         //jump multiplier
-        if(species.jumpMultiplier > 1.0)
+        double jumpMultiplier = species.jumpMultiplier * augment.jumpMultiplier;
+        if(jumpMultiplier > 1.0)
         {
-            int multiplier = (int)((species.jumpMultiplier - 1.0) * 2);
+            int multiplier = (int)((jumpMultiplier - 1.0) * 2);
             player.addStatusEffect(new StatusEffectInstance(
                 StatusEffects.JUMP_BOOST, 999999, multiplier, true, false
             ));

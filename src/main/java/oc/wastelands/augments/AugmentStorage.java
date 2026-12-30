@@ -3,15 +3,10 @@ package oc.wastelands.augments;
 import java.util.Objects;
 
 
-import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
+import oc.wastelands.species.SpeciesStorage;
 
 
 
@@ -52,40 +47,16 @@ public class AugmentStorage
 
     public static Augment getAugmentObj(ServerPlayerEntity player)
     {
+        if (!"human".equalsIgnoreCase(SpeciesStorage.speciesGet(player)))
+        {
+            return AugmentRegistry.get("none");
+        }
         String augmentName = augmentGet(player);
         return AugmentRegistry.get(augmentName);
     }
 
     public static void abilities(ServerPlayerEntity player)
     {
-        Augment augment = getAugmentObj(player);
-
-        if(augment.nightVision)
-        {
-            player.addStatusEffect(new StatusEffectInstance(
-                StatusEffects.NIGHT_VISION, 999999, 0, true, false
-            ));
-        }
-        else
-        {
-            player.removeStatusEffect(StatusEffects.NIGHT_VISION);
-        }
-
-        EntityAttributeInstance speed = player.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
-        if(speed != null)
-        {
-            speed.setBaseValue(0.1 * augment.speedMultiplier);
-        }
-
-        if(augment.jumpMultiplier > 1.0)
-        {
-            int multiplier = (int)((augment.jumpMultiplier - 1.0) * 2.0);
-            player.addStatusEffect(new StatusEffectInstance(
-                StatusEffects.JUMP_BOOST, 999999, multiplier, true, false
-            ));
-        }
-        else{
-            player.removeStatusEffect(StatusEffects.JUMP_BOOST);
-        }
+        SpeciesStorage.abilities(player);
     }
 }

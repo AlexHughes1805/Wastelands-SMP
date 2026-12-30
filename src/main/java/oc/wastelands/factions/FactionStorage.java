@@ -5,6 +5,8 @@ import java.util.Objects;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.world.World;
 
 public class FactionStorage
@@ -39,6 +41,15 @@ public class FactionStorage
         MinecraftServer server = player.getCommandSource().getServer();
         FactionState state = get(server);
         return state.factionGet(player.getUuid());
+    }
+
+    public static void announceJoin(MinecraftServer server, ServerPlayerEntity player, String faction, Formatting color)
+    {
+        server.getPlayerManager().broadcast(
+            Text.literal(player.getName().getString()).formatted(Formatting.GOLD)
+                .append(Text.literal(" joined the faction: ").formatted(Formatting.WHITE))
+                .append(Text.literal(faction).formatted(color, Formatting.UNDERLINE)), false);
+        refreshPlayerListName(server, player);
     }
 
     // function to call player list refresh

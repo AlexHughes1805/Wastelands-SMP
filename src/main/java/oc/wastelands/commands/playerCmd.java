@@ -9,6 +9,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import oc.wastelands.factions.FactionStorage;
+import oc.wastelands.species.SpeciesRegistry;
 import oc.wastelands.species.SpeciesStorage;
 
 public class playerCmd
@@ -16,187 +17,104 @@ public class playerCmd
      public static void attach(LiteralArgumentBuilder<ServerCommandSource> root)
      {
         root.then(CommandManager.literal("viewFaction")
+            .executes(ctx -> {
+                var source = ctx.getSource();
+                if (!(source.getEntity() instanceof ServerPlayerEntity player))
+                {
+                    source.sendError(Text.literal("This command must be run by a player"));
+                    return 0;
+                }
+                return viewFaction(source, player);
+            })
             .then(CommandManager.argument("player", EntityArgumentType.player())
-                .executes(ctx -> 
-                    {
-                        var source = ctx.getSource();
-                        ServerPlayerEntity executor = source.getEntity() instanceof ServerPlayerEntity player ? player : null;
-                        ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
-
-                        var storage = FactionStorage.get(source.getServer());
-                        String currentFaction = storage.factionGet(target.getUuid());
-
-                        if(executor == null) // if run from the server console
-                        {
-                                source.sendFeedback(() -> Text.literal("This command must be run by a player"), false);
-                            return 0;
-                        }
-
-                        if("none".equals(currentFaction)) // if the player is not in a faction
-                        {
-                            executor.sendMessage(
-                                Text.literal(target.getName().getString() + " is not in a faction")
-                            );
-                            return 1;
-                        }
-
-                        if(target == executor) // if the player checks their own faction
-                        {
-                            if("Zephyr".equalsIgnoreCase(currentFaction))
-                            {
-                                executor.sendMessage(
-                                    (Text.literal("You are in faction ").formatted(Formatting.WHITE))
-                                    .append(Text.literal("Zephyr").formatted(Formatting.AQUA, Formatting.UNDERLINE))
-                                );
-                                return 1;
-                            }
-                            else if("Terra".equalsIgnoreCase(currentFaction))
-                            {
-                                executor.sendMessage(
-                                    (Text.literal("You are in faction: ").formatted(Formatting.WHITE))
-                                    .append(Text.literal("Terra").formatted(Formatting.DARK_GREEN, Formatting.UNDERLINE))
-                                );
-                                return 1;
-                            }
-                        }
-
-                        if("Zephyr".equalsIgnoreCase(currentFaction))
-                        {
-                            executor.sendMessage(
-                                (Text.literal(target.getName().getString()).formatted(Formatting.GOLD))
-                                .append(Text.literal("You are in faction: ").formatted(Formatting.WHITE))
-                                .append(Text.literal("Zephyr").formatted(Formatting.AQUA, Formatting.UNDERLINE))
-                            );
-                            return 1;
-                        }
-                        else if("Terra".equalsIgnoreCase(currentFaction))
-                        {
-                            executor.sendMessage(
-                                (Text.literal(target.getName().getString()).formatted(Formatting.GOLD))
-                                .append(Text.literal(" is in faction: ").formatted(Formatting.WHITE))
-                                .append(Text.literal("Terra").formatted(Formatting.DARK_GREEN, Formatting.UNDERLINE))
-                            );
-                            return 1;
-                        }
-
-                        return 1;
-                    }
-                )
-            )
-        )
-        .then(CommandManager.literal("speciesSet")
-            .then(CommandManager.literal("human")
-                .executes(ctx ->
-                    {
-                        var source = ctx.getSource();
-                        ServerPlayerEntity executor = source.getEntity() instanceof ServerPlayerEntity player ? player : null;
-                        var storage = SpeciesStorage.get(ctx.getSource().getServer());
-                        String currentSpecies = storage.speciesGet(executor.getUuid());
-
-
-                        if("human".equalsIgnoreCase(currentSpecies)) // human is the default species
-                        {
-                            source.sendError(
-                                Text.literal("You are already human")
-                            );
-                            return 0;
-                        }
-
-                        storage.speciesSet(executor.getUuid(), "human");
-                        SpeciesStorage.abilities(executor); // apply abilities
-                        executor.sendMessage(
-                            (Text.literal("You have selected the species: ").formatted(Formatting.WHITE))
-                            .append(Text.literal("human").formatted(Formatting.UNDERLINE, Formatting.GOLD))
-                        );
-
-                        return 1;
-                    }
-                )
-            )
-            .then(CommandManager.literal("slimekind")
-                .executes(ctx ->
-                    {
-                        var source = ctx.getSource();
-                        ServerPlayerEntity executor = source.getEntity() instanceof ServerPlayerEntity player ? player : null;
-                        var storage = SpeciesStorage.get(ctx.getSource().getServer());
-                        String currentSpecies = storage.speciesGet(executor.getUuid());
-
-                        if("slimekind".equalsIgnoreCase(currentSpecies))
-                        {
-                            source.sendError(
-                                Text.literal("You are already slimekind")
-                            );
-                            return 0;
-                        }
-
-                        storage.speciesSet(executor.getUuid(), "slimekind");
-                        SpeciesStorage.abilities(executor);
-                        executor.sendMessage(
-                            (Text.literal("You have selected the species: ").formatted(Formatting.WHITE))
-                            .append(Text.literal("slimekind").formatted(Formatting.UNDERLINE, Formatting.GREEN))
-                        );
-
-                        return 1;
-                    }
-                )
-            )
-            .then(CommandManager.literal("mammalfolk")
-                .executes(ctx ->
-                    {
-                        var source = ctx.getSource();
-                        ServerPlayerEntity executor = source.getEntity() instanceof ServerPlayerEntity player ? player : null;
-                        var storage = SpeciesStorage.get(ctx.getSource().getServer());
-                        String currentSpecies = storage.speciesGet(executor.getUuid());
-
-                        if("mammalfolk".equalsIgnoreCase(currentSpecies))
-                        {
-                            source.sendError(
-                                Text.literal("You are already mammalfolk")
-                            );
-                            return 0;
-                        }
-
-                        storage.speciesSet(executor.getUuid(), "mammalfolk");
-                        SpeciesStorage.abilities(executor);
-                        executor.sendMessage(
-                            (Text.literal("You have selected the species: ").formatted(Formatting.WHITE))
-                            .append(Text.literal("mammalfolk").formatted(Formatting.UNDERLINE, Formatting.LIGHT_PURPLE))
-                        );
-
-                        return 1;
-                    }
-                )
-            )
-            .then(CommandManager.literal("skybourne")
-                .executes(ctx ->
-                    {
-                        var source = ctx.getSource();
-                        if (!(source.getEntity() instanceof ServerPlayerEntity executor))
-                        {
-                            source.sendError(Text.literal("This command must be run by a player"));
-                            return 0;
-                        }
-
-                        var storage = SpeciesStorage.get(source.getServer());
-                        String currentSpecies = storage.speciesGet(executor.getUuid());
-
-                        if ("skybourne".equalsIgnoreCase(currentSpecies))
-                        {
-                            source.sendError(Text.literal("You are already skybourne"));
-                            return 0;
-                        }
-
-                        storage.speciesSet(executor.getUuid(), "skybourne");
-                        SpeciesStorage.abilities(executor);
-                        executor.sendMessage(
-                            Text.literal("You have selected the species: ").formatted(Formatting.WHITE)
-                            .append(Text.literal("skybourne").formatted(Formatting.UNDERLINE, Formatting.AQUA))
-                        );
-
-                        return 1;
-                    }
-                )
+                .executes(ctx -> viewFaction(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player")))
             )
         );
+
+        root.then(CommandManager.literal("factionJoin")
+            .then(CommandManager.literal("zephyr")
+                .executes(ctx -> joinFaction(ctx.getSource(), "Zephyr", Formatting.AQUA)))
+            .then(CommandManager.literal("terra")
+                .executes(ctx -> joinFaction(ctx.getSource(), "Terra", Formatting.DARK_GREEN)))
+        );
+
+        var speciesSet = CommandManager.literal("speciesSet");
+        for (String speciesName : SpeciesRegistry.SPECIES.keySet().stream().sorted().toList())
+        {
+            speciesSet.then(CommandManager.literal(speciesName).executes(ctx -> {
+                var source = ctx.getSource();
+                if (!(source.getEntity() instanceof ServerPlayerEntity player))
+                {
+                    source.sendError(Text.literal("This command must be run by a player"));
+                    return 0;
+                }
+
+                var storage = SpeciesStorage.get(source.getServer());
+                if (!storage.speciesChoose(player.getUuid(), speciesName))
+                {
+                    source.sendError(Text.literal("You have already chosen a species, ask an admin to change it"));
+                    return 0;
+                }
+
+                SpeciesStorage.abilities(player);
+                Formatting color = switch (speciesName)
+                {
+                    case "slimekind" -> Formatting.GREEN;
+                    case "mammalfolk" -> Formatting.LIGHT_PURPLE;
+                    case "skybourne" -> Formatting.AQUA;
+                    default -> Formatting.GOLD;
+                };
+                player.sendMessage(Text.literal("You have selected the species: ").formatted(Formatting.WHITE)
+                    .append(Text.literal(speciesName).formatted(Formatting.UNDERLINE, color)));
+                return 1;
+            }));
+        }
+        root.then(speciesSet);
      }
+
+    private static int joinFaction(ServerCommandSource source, String faction, Formatting color)
+    {
+        if (!(source.getEntity() instanceof ServerPlayerEntity player))
+        {
+            source.sendError(Text.literal("This command must be run by a player"));
+            return 0;
+        }
+
+        var storage = FactionStorage.get(source.getServer());
+        if (!storage.factionJoin(player.getUuid(), faction))
+        {
+            source.sendError(Text.literal("You are already in faction: " + storage.factionGet(player.getUuid())
+                + ". Leave it before joining another."));
+            return 0;
+        }
+
+        FactionLeave.cancelForFactionChange(player);
+        FactionStorage.announceJoin(source.getServer(), player, faction, color);
+        return 1;
+    }
+
+    private static int viewFaction(ServerCommandSource source, ServerPlayerEntity target)
+    {
+        if (!(source.getEntity() instanceof ServerPlayerEntity executor))
+        {
+            source.sendError(Text.literal("This command must be run by a player"));
+            return 0;
+        }
+
+        String faction = FactionStorage.get(source.getServer()).factionGet(target.getUuid());
+        boolean self = target.getUuid().equals(executor.getUuid());
+        if ("none".equals(faction))
+        {
+            executor.sendMessage(Text.literal(self ? "You are not in a faction" : target.getName().getString() + " is not in a faction"));
+            return 1;
+        }
+
+        Formatting color = "Zephyr".equalsIgnoreCase(faction) ? Formatting.AQUA : Formatting.DARK_GREEN;
+        executor.sendMessage(
+            (self ? Text.literal("You are in faction: ").formatted(Formatting.WHITE)
+                : Text.literal(target.getName().getString()).formatted(Formatting.GOLD)
+                    .append(Text.literal(" is in faction: ").formatted(Formatting.WHITE)))
+                .append(Text.literal(faction).formatted(color, Formatting.UNDERLINE)));
+        return 1;
+    }
 }
