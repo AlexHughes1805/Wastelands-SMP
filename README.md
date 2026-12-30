@@ -1,4 +1,4 @@
-# Wastelands SMP
+# Wormhole SMP
 
 ## Setup
 

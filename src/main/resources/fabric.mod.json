@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "wastelands-smp",
 	"version": "${version}",
-	"name": "Wastelands SMP",
+	"name": "Wormhole SMP",
 	"description": "This is an example description! Tell everyone what your mod is about!",
 	"authors": [
 		"Me!"
