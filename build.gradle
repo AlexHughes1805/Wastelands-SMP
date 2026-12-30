@@ -52,6 +52,7 @@ dependencies {
 processResources {
 	def version = project.version
 	inputs.property "version", version
+	exclude "assets/wastelands-smp/sounds/music/* - * - Topic (128k).ogg"
 
 	filesMatching("fabric.mod.json") {
 		expand "version": version

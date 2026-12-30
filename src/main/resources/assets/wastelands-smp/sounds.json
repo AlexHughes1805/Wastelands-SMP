@@ -1,0 +1,31 @@
+{
+  "music.soundtrack": {
+    "sounds": [
+      { "name": "wastelands-smp:music/adulthoods_serenity", "stream": true },
+      { "name": "wastelands-smp:music/becoming", "stream": true },
+      { "name": "wastelands-smp:music/bloom", "stream": true },
+      { "name": "wastelands-smp:music/childhoods_memory", "stream": true },
+      { "name": "wastelands-smp:music/dust", "stream": true },
+      { "name": "wastelands-smp:music/exocolonist_theme_redux", "stream": true },
+      { "name": "wastelands-smp:music/forest_pictures_in_the_adirondacks", "stream": true },
+      { "name": "wastelands-smp:music/gardens", "stream": true },
+      { "name": "wastelands-smp:music/glass", "stream": true },
+      { "name": "wastelands-smp:music/haus", "stream": true },
+      { "name": "wastelands-smp:music/inland_gray", "stream": true },
+      { "name": "wastelands-smp:music/instincts", "stream": true },
+      { "name": "wastelands-smp:music/laser_teeth", "stream": true },
+      { "name": "wastelands-smp:music/motion_ii", "stream": true },
+      { "name": "wastelands-smp:music/pines", "stream": true },
+      { "name": "wastelands-smp:music/pollen", "stream": true },
+      { "name": "wastelands-smp:music/quiet", "stream": true },
+      { "name": "wastelands-smp:music/reeds", "stream": true },
+      { "name": "wastelands-smp:music/stars_at_sunrise", "stream": true },
+      { "name": "wastelands-smp:music/teenss_bravery", "stream": true },
+      { "name": "wastelands-smp:music/the_child_you_were", "stream": true },
+      { "name": "wastelands-smp:music/uendelig", "stream": true },
+      { "name": "wastelands-smp:music/vertumnalia", "stream": true },
+      { "name": "wastelands-smp:music/wounds", "stream": true },
+      { "name": "wastelands-smp:music/woven", "stream": true }
+    ]
+  }
+}
