@@ -1,22 +1,38 @@
 package oc.wastelands.commands;
 
+import java.net.URI;
+
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
 import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.ClickEvent;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
-import oc.wastelands.factions.FactionStorage;
 import oc.wastelands.factions.FactionSpawns;
+import oc.wastelands.factions.FactionStorage;
 import oc.wastelands.species.SpeciesRegistry;
 import oc.wastelands.species.SpeciesStorage;
 
 public class playerCmd
 {
+     static void attachHelp(LiteralArgumentBuilder<ServerCommandSource> root)
+     {
+        root.then(LiteralArgumentBuilder.<ServerCommandSource>literal("help").executes(ctx -> {
+            ctx.getSource().sendFeedback(() -> Text.literal("Press K to open the status menu (default key). Mod documentation: ")
+                .append(Text.literal("[here]").formatted(Formatting.AQUA, Formatting.UNDERLINE)
+                    .styled(style -> style.withClickEvent(new ClickEvent.OpenUrl(URI.create(
+                        "https://docs.google.com/document/d/1v5v6e3Ejp7v9bUfRjpunesNpX_-cMkZUenFiqQHW8Rw/edit?usp=sharing"))))), false);
+            return 1;
+        }));
+     }
+
      public static void attach(LiteralArgumentBuilder<ServerCommandSource> root)
      {
+        attachHelp(root);
+
         root.then(CommandManager.literal("viewFaction")
             .executes(ctx -> {
                 var source = ctx.getSource();

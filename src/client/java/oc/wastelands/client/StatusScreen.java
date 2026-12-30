@@ -18,9 +18,9 @@ public class StatusScreen extends Screen
         DO_NOT_DISTURB("Do not disturb", Formatting.RED, "dnd"),
         IN_CHARACTER("In character", Formatting.AQUA, "in_character"),
         OUT_OF_CHARACTER("Out of character", Formatting.GOLD, "ooc"),
-        TWITCH("Twitch streaming", Formatting.LIGHT_PURPLE, "twitch"),
+        TWITCH("Streaming", Formatting.LIGHT_PURPLE, "twitch"),
         RECORDING("Recording", Formatting.RED, "youtube"),
-        NEITHER("Not streaming/recording", Formatting.GRAY, "off_air");
+        NEITHER("Not streaming/recording", Formatting.WHITE, "off_air");
 
         private final String label;
         private final Formatting color;
@@ -91,8 +91,14 @@ public class StatusScreen extends Screen
         characterButton.active = canUpdate;
         streamingButton.active = canUpdate;
 
+        ButtonWidget resetButton = addDrawableChild(ButtonWidget.builder(Text.literal("Reset"), button -> {
+            ClientPlayerStatuses.setLocal(PlayerStatus.DEFAULT);
+            refreshStatus();
+        }).dimensions(left, top + 100, 98, 20).build());
+        resetButton.active = canUpdate;
+
         addDrawableChild(ButtonWidget.builder(Text.literal("Close"), button -> close())
-            .dimensions(left + 50, top + 100, 100, 20).build());
+            .dimensions(left + 102, top + 100, 98, 20).build());
     }
 
     private void saveStatus()
