@@ -7,7 +7,7 @@ public class AugmentStateType
 {
     public static final PersistentStateType<AugmentState> TYPE =
         new PersistentStateType<>(
-            "wastelands_smp_species_state",
+            "wastelands_smp_augment_state",
             AugmentState::new,
             AugmentState.CODEC,
             DataFixTypes.LEVEL

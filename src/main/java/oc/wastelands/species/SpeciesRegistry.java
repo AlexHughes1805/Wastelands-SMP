@@ -20,16 +20,6 @@ public class SpeciesRegistry
             1.0
         ));
 
-        SPECIES.put("elytrian", new Species(
-            false,
-            true,
-            false,
-            1.0F,
-            1.0,
-            1.0,
-            1.0
-        ));
-
         SPECIES.put("slimekind", new Species(
             false,
             true,
@@ -41,6 +31,16 @@ public class SpeciesRegistry
         ));
 
         SPECIES.put("mammalfolk", new Species(
+            false,
+            false,
+            false,
+            1.0F,
+            1.0,
+            1.0,
+            1.0
+        ));
+
+        SPECIES.put("skybourne", new Species(
             false,
             false,
             false,

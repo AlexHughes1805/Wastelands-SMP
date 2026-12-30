@@ -5,8 +5,10 @@ import org.slf4j.LoggerFactory;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.util.Identifier;
 import oc.wastelands.commands.commandRoot;
+import oc.wastelands.network.SyncMaxFoodPayload;
 
 public class WastelandsSMP implements ModInitializer {
 	public static final String MOD_ID = "wastelands-smp";
@@ -19,11 +21,14 @@ public class WastelandsSMP implements ModInitializer {
 	@Override
 	public void onInitialize()
 	{
+		PayloadTypeRegistry.playS2C().register(SyncMaxFoodPayload.ID, SyncMaxFoodPayload.CODEC);
+
 		// This code runs as soon as Minecraft is in a mod-load-ready state.
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
 		LOGGER.info("Wastelands SMP mod starting");
+		
 
 		// initialise commands
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->

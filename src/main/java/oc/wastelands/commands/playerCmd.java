@@ -140,33 +140,6 @@ public class playerCmd
                     }
                 )
             )
-            .then(CommandManager.literal("elytrian")
-                .executes(ctx ->
-                    {
-                        var source = ctx.getSource();
-                        ServerPlayerEntity executor = source.getEntity() instanceof ServerPlayerEntity player ? player : null;
-                        var storage = SpeciesStorage.get(ctx.getSource().getServer());
-                        String currentSpecies = storage.speciesGet(executor.getUuid());
-
-                        if("elytrian".equalsIgnoreCase(currentSpecies))
-                        {
-                            source.sendError(
-                                Text.literal("You are already elytrian")
-                            );
-                            return 0;
-                        }
-
-                        storage.speciesSet(executor.getUuid(), "elytrian");
-                        SpeciesStorage.abilities(executor);
-                        executor.sendMessage(
-                            (Text.literal("You have selected the species: ").formatted(Formatting.WHITE))
-                            .append(Text.literal("elytrian").formatted(Formatting.UNDERLINE, Formatting.BLUE))
-                        );
-
-                        return 1;
-                    }
-                )
-            )
             .then(CommandManager.literal("mammalfolk")
                 .executes(ctx ->
                     {
@@ -188,6 +161,36 @@ public class playerCmd
                         executor.sendMessage(
                             (Text.literal("You have selected the species: ").formatted(Formatting.WHITE))
                             .append(Text.literal("mammalfolk").formatted(Formatting.UNDERLINE, Formatting.LIGHT_PURPLE))
+                        );
+
+                        return 1;
+                    }
+                )
+            )
+            .then(CommandManager.literal("skybourne")
+                .executes(ctx ->
+                    {
+                        var source = ctx.getSource();
+                        if (!(source.getEntity() instanceof ServerPlayerEntity executor))
+                        {
+                            source.sendError(Text.literal("This command must be run by a player"));
+                            return 0;
+                        }
+
+                        var storage = SpeciesStorage.get(source.getServer());
+                        String currentSpecies = storage.speciesGet(executor.getUuid());
+
+                        if ("skybourne".equalsIgnoreCase(currentSpecies))
+                        {
+                            source.sendError(Text.literal("You are already skybourne"));
+                            return 0;
+                        }
+
+                        storage.speciesSet(executor.getUuid(), "skybourne");
+                        SpeciesStorage.abilities(executor);
+                        executor.sendMessage(
+                            Text.literal("You have selected the species: ").formatted(Formatting.WHITE)
+                            .append(Text.literal("skybourne").formatted(Formatting.UNDERLINE, Formatting.AQUA))
                         );
 
                         return 1;

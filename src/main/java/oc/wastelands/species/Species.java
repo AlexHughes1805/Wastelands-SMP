@@ -5,7 +5,6 @@ public class Species
 {
     public final boolean nightVision;
 
-    // slime abilities
     public final boolean noFallDamage;
     public final boolean slowHunger;
     public float sizeModifier;

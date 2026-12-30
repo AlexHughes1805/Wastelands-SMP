@@ -2,15 +2,18 @@ package oc.wastelands.species;
 
 import java.util.Objects;
 
-import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.attribute.EntityAttributeInstance;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
+import oc.wastelands.network.SyncMaxFoodPayload;
+import oc.wastelands.species.Species;
+import oc.wastelands.species.SpeciesRegistry;
+import oc.wastelands.species.SpeciesState;
 
 public class SpeciesStorage
 {
@@ -78,6 +81,39 @@ public class SpeciesStorage
         {
             speed.setBaseValue(0.1 * species.speedMultiplier);
         }
+
+        boolean mammalfolk = "mammalfolk".equalsIgnoreCase(speciesGet(player));
+
+        EntityAttributeInstance maxHealth = player.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+        if (maxHealth != null)
+        {
+            double previousMaxHealth = maxHealth.getValue();
+            maxHealth.setBaseValue(mammalfolk ? 24.0 : 20.0);
+            double updatedMaxHealth = maxHealth.getValue();
+            if (player.getHealth() >= previousMaxHealth)
+            {
+                player.setHealth((float)updatedMaxHealth);
+            }
+            else if (player.getHealth() > updatedMaxHealth)
+            {
+                player.setHealth((float)updatedMaxHealth);
+            }
+        }
+
+        HungerCapacity hungerCapacity = (HungerCapacity)player.getHungerManager();
+        int maxFoodLevel = mammalfolk ? 24 : 20;
+        hungerCapacity.setMaxFoodLevel(maxFoodLevel);
+        if (player.getHungerManager().getFoodLevel() > maxFoodLevel)
+        {
+            player.getHungerManager().setFoodLevel(maxFoodLevel);
+        }
+        if (player.getHungerManager().getSaturationLevel() > maxFoodLevel)
+        {
+            player.getHungerManager().setSaturationLevel(maxFoodLevel);
+        }
+
+    // 3. Sync maxFoodLevel to the client so InGameHudMixin renders the extra shanks
+        ServerPlayNetworking.send(player, new SyncMaxFoodPayload(maxFoodLevel));
 
         //jump multiplier
         if(species.jumpMultiplier > 1.0)

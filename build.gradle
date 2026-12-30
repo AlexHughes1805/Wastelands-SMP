@@ -16,6 +16,10 @@ repositories {
 
 loom {
 	splitEnvironmentSourceSets()
+	mixin {
+		defaultRefmapName = "wastelands-smp-refmap.json"
+		useLegacyMixinAp = true
+	}
 
 	mods {
 		"wastelands-smp" {
@@ -40,6 +44,8 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	annotationProcessor "net.fabricmc:sponge-mixin:${project.mixin_version}"
+	clientAnnotationProcessor "net.fabricmc:sponge-mixin:${project.mixin_version}"
 
 }
 
@@ -54,8 +60,6 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 21
-	dependsOn 'genCommonSourcesWithVineflower'
-    dependsOn 'genClientOnlySourcesWithVineflower'
 }
 
 java {

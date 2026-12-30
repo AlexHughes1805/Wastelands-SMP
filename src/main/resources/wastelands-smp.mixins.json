@@ -1,11 +1,13 @@
 {
 	"required": true,
 	"package": "oc.wastelands.mixin",
+	"refmap": "wastelands-smp-refmap.json",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"ServerPlayerEntityMixin",
 		"PlayerEntityMixin",
-		"LivingEntityMixin"
+		"LivingEntityMixin",
+		"HungerManagerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
