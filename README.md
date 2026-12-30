@@ -1,4 +1,8 @@
 # Wormhole SMP
+Minecraft version: 1.21.11
+Java version: 21
+
+This mod was created to supplement the Minecraft survival multiplayer world known as Wormhole SMP, created by Pikachutimee and IndigosQuest. The SMP is set in a post-apocalyptic overworld, where two opposing factions from the same exocolony travel through a wormhole and land to discover the ruins of their ancestors. The factions are named Terra and Zephyr.
 
 ## Setup
 
