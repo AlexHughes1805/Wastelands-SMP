@@ -20,7 +20,7 @@ public class StatusScreen extends Screen
         OUT_OF_CHARACTER("Out of character", Formatting.GOLD, "ooc"),
         TWITCH("Twitch streaming", Formatting.LIGHT_PURPLE, "twitch"),
         RECORDING("Recording", Formatting.RED, "youtube"),
-        NEITHER("Neither", Formatting.GRAY, "off_air");
+        NEITHER("Not streaming/recording", Formatting.GRAY, "off_air");
 
         private final String label;
         private final Formatting color;
