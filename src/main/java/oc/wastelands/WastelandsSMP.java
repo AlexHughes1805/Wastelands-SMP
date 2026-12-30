@@ -9,6 +9,9 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.util.Identifier;
 import oc.wastelands.commands.commandRoot;
 import oc.wastelands.network.SyncMaxFoodPayload;
+import oc.wastelands.network.SyncPlayerStatusPayload;
+import oc.wastelands.network.UpdatePlayerStatusPayload;
+import oc.wastelands.status.PlayerStatusState;
 
 public class WastelandsSMP implements ModInitializer {
 	public static final String MOD_ID = "wastelands-smp";
@@ -22,6 +25,9 @@ public class WastelandsSMP implements ModInitializer {
 	public void onInitialize()
 	{
 		PayloadTypeRegistry.playS2C().register(SyncMaxFoodPayload.ID, SyncMaxFoodPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(SyncPlayerStatusPayload.ID, SyncPlayerStatusPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(UpdatePlayerStatusPayload.ID, UpdatePlayerStatusPayload.CODEC);
+		PlayerStatusState.register();
 
 		// This code runs as soon as Minecraft is in a mod-load-ready state.
 		// However, some things (like resources) may still be uninitialized.

@@ -1,6 +1,8 @@
 package oc.wastelands.client;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -9,12 +11,16 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.player.HungerManager;
 import net.minecraft.util.Identifier;
 import oc.wastelands.WastelandsSMP;
 import oc.wastelands.network.SyncMaxFoodPayload;
+import oc.wastelands.network.SyncPlayerStatusPayload;
 import oc.wastelands.species.HungerCapacity;
+import org.lwjgl.glfw.GLFW;
 
 public class WastelandsSMPClient implements ClientModInitializer
 {
@@ -27,6 +33,18 @@ public class WastelandsSMPClient implements ClientModInitializer
 	@Override
 	public void onInitializeClient()
 	{
+		KeyBinding statusKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+			"key.wastelands-smp.player_status", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K,
+			KeyBinding.Category.MULTIPLAYER
+		));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (statusKey.wasPressed()) {
+				if (client.player != null && client.currentScreen == null) {
+					client.setScreen(new StatusScreen());
+				}
+			}
+		});
+
 		ClientPlayNetworking.registerGlobalReceiver(SyncMaxFoodPayload.ID, (payload, context) -> {
 			context.client().execute(() -> {
 				maxFoodLevel = payload.maxFoodLevel();
@@ -40,7 +58,21 @@ public class WastelandsSMPClient implements ClientModInitializer
 			});
 		});
 
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> maxFoodLevel = 20);
+		ClientPlayNetworking.registerGlobalReceiver(SyncPlayerStatusPayload.ID, (payload, context) -> {
+			context.client().execute(() -> {
+				ClientPlayerStatuses.set(payload.playerId(), payload.status());
+				if (context.client().player != null
+					&& payload.playerId().equals(context.client().player.getUuid())
+					&& context.client().currentScreen instanceof StatusScreen screen) {
+					screen.refreshStatus();
+				}
+			});
+		});
+
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			maxFoodLevel = 20;
+			ClientPlayerStatuses.clear();
+		});
 
 		HudElementRegistry.attachElementAfter(
 			VanillaHudElements.FOOD_BAR,
