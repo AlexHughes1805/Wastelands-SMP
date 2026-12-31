@@ -2,6 +2,7 @@ package oc.wastelands.commands;
 
 import java.util.List;
 
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
 import net.minecraft.command.argument.EntityArgumentType;
@@ -107,7 +108,7 @@ public class adminCmd
                 var source = ctx.getSource();
                 ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
                 var lives = PlayerLivesState.get(source.getServer());
-                boolean eliminated = lives.getLives(target.getUuid()) == 0;
+                boolean eliminated = lives.isEliminated(target.getUuid());
                 lives.reset(target.getUuid());
                 if (eliminated && target.isSpectator() && !target.changeGameMode(GameMode.SURVIVAL))
                 {
@@ -118,6 +119,13 @@ public class adminCmd
                 source.sendFeedback(() -> Text.literal("Reset " + target.getName().getString() + "'s lives to 3"), true);
                 return 1;
             })))
+        .then(CommandManager.literal("livesImmunity")
+            .then(CommandManager.argument("enabled", BoolArgumentType.bool())
+                .executes(ctx -> setLivesImmunity(ctx.getSource(), ctx.getSource().getPlayerOrThrow(),
+                    BoolArgumentType.getBool(ctx, "enabled")))
+                .then(CommandManager.argument("player", EntityArgumentType.player())
+                    .executes(ctx -> setLivesImmunity(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player"),
+                        BoolArgumentType.getBool(ctx, "enabled"))))))
         .then(CommandManager.literal("factionSpawnTpAll").executes(ctx -> {
             var source = ctx.getSource();
             var server = source.getServer();
@@ -238,6 +246,27 @@ public class adminCmd
             )
 
         );
+    }
+
+    private static int setLivesImmunity(ServerCommandSource source, ServerPlayerEntity target, boolean enabled)
+    {
+        var lives = PlayerLivesState.get(source.getServer());
+        boolean wasEliminated = lives.isEliminated(target.getUuid());
+        lives.setImmune(target.getUuid(), enabled);
+        boolean eliminated = lives.isEliminated(target.getUuid());
+
+        // Revive or re-eliminate players who are out of lives
+        if (wasEliminated != eliminated && target.isSpectator() != eliminated
+            && !target.changeGameMode(eliminated ? GameMode.SPECTATOR : GameMode.SURVIVAL))
+        {
+            source.sendError(Text.literal("Immunity was changed, but could not update "
+                + target.getName().getString() + "'s game mode"));
+            return 0;
+        }
+
+        source.sendFeedback(() -> Text.literal((enabled ? "Enabled" : "Disabled") + " lives immunity for "
+            + target.getName().getString()), true);
+        return 1;
     }
 
     static Text factionSpawnTpAllFeedback(int terra, int zephyr)

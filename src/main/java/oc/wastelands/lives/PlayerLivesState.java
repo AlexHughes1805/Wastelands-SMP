@@ -1,11 +1,15 @@
 package oc.wastelands.lives;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.datafixer.DataFixTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Uuids;
@@ -17,22 +21,30 @@ import net.minecraft.world.World;
 public class PlayerLivesState extends PersistentState
 {
     public static final int MAX_LIVES = 3;
-    public static final Codec<PlayerLivesState> CODEC =
-        Codec.unboundedMap(Uuids.STRING_CODEC, Codec.intRange(0, MAX_LIVES))
-            .xmap(PlayerLivesState::new, state -> Map.copyOf(state.lives));
+    private static final Codec<Map<UUID, Integer>> LIVES_CODEC =
+        Codec.unboundedMap(Uuids.STRING_CODEC, Codec.intRange(0, MAX_LIVES));
+    private static final Codec<PlayerLivesState> CURRENT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+        LIVES_CODEC.fieldOf("lives").forGetter(state -> Map.copyOf(state.lives)),
+        Uuids.STRING_CODEC.listOf().fieldOf("immune").forGetter(state -> List.copyOf(state.immune))
+    ).apply(instance, PlayerLivesState::new));
+    // Older saves contain only the UUID-to-lives map
+    public static final Codec<PlayerLivesState> CODEC = Codec.withAlternative(CURRENT_CODEC,
+        LIVES_CODEC.xmap(lives -> new PlayerLivesState(lives, List.of()), state -> Map.copyOf(state.lives)));
     static final PersistentStateType<PlayerLivesState> TYPE = new PersistentStateType<>(
         "wastelands_smp_player_lives", PlayerLivesState::new, CODEC, DataFixTypes.LEVEL);
 
     private final Map<UUID, Integer> lives;
+    private final Set<UUID> immune;
 
     public PlayerLivesState()
     {
-        lives = new HashMap<>();
+        this(Map.of(), List.of());
     }
 
-    private PlayerLivesState(Map<UUID, Integer> lives)
+    private PlayerLivesState(Map<UUID, Integer> lives, List<UUID> immune)
     {
         this.lives = new HashMap<>(lives);
+        this.immune = new HashSet<>(immune);
     }
 
     public static PlayerLivesState get(MinecraftServer server)
@@ -49,7 +61,7 @@ public class PlayerLivesState extends PersistentState
     public int loseLife(UUID player)
     {
         int remaining = getLives(player);
-        if (remaining > 0)
+        if (remaining > 0 && !isImmune(player))
         {
             remaining--;
             lives.put(player, remaining);
@@ -68,6 +80,24 @@ public class PlayerLivesState extends PersistentState
 
     public boolean canChangeGameMode(UUID player, GameMode gameMode)
     {
-        return getLives(player) > 0 || gameMode == GameMode.SPECTATOR;
+        return !isEliminated(player) || gameMode == GameMode.SPECTATOR;
+    }
+
+    public boolean isEliminated(UUID player)
+    {
+        return getLives(player) == 0 && !isImmune(player);
+    }
+
+    public boolean isImmune(UUID player)
+    {
+        return immune.contains(player);
+    }
+
+    public void setImmune(UUID player, boolean enabled)
+    {
+        if (enabled ? immune.add(player) : immune.remove(player))
+        {
+            markDirty();
+        }
     }
 }

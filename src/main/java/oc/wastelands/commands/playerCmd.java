@@ -39,8 +39,10 @@ public class playerCmd
                 return 0;
             }
 
-            int lives = PlayerLivesState.get(source.getServer()).getLives(player.getUuid());
-            source.sendFeedback(() -> Text.literal("Lives remaining: " + lives), false);
+            var state = PlayerLivesState.get(source.getServer());
+            int lives = state.getLives(player.getUuid());
+            String immunity = state.isImmune(player.getUuid()) ? " (immune)" : "";
+            source.sendFeedback(() -> Text.literal("Lives remaining: " + lives + immunity), false);
             return 1;
         }));
      }
@@ -65,12 +67,8 @@ public class playerCmd
             )
         );
 
-        root.then(CommandManager.literal("factionJoin")
-            .then(CommandManager.literal("zephyr")
-                .executes(ctx -> joinFaction(ctx.getSource(), "Zephyr", Formatting.AQUA)))
-            .then(CommandManager.literal("terra")
-                .executes(ctx -> joinFaction(ctx.getSource(), "Terra", Formatting.DARK_GREEN)))
-        );
+        attachFactionJoin(root, "factionJoin");
+        attachFactionJoin(root, "joinfaction");
 
         var speciesSet = CommandManager.literal("speciesSet");
         for (String speciesName : SpeciesRegistry.SPECIES.keySet().stream().sorted().toList())
@@ -106,6 +104,16 @@ public class playerCmd
         root.then(speciesSet);
      }
 
+    private static void attachFactionJoin(LiteralArgumentBuilder<ServerCommandSource> root, String commandName)
+    {
+        root.then(CommandManager.literal(commandName)
+            .then(CommandManager.literal("zephyr")
+                .executes(ctx -> joinFaction(ctx.getSource(), "Zephyr", Formatting.AQUA)))
+            .then(CommandManager.literal("terra")
+                .executes(ctx -> joinFaction(ctx.getSource(), "Terra", Formatting.DARK_GREEN)))
+        );
+    }
+
     private static int joinFaction(ServerCommandSource source, String faction, Formatting color)
     {
         if (!(source.getEntity() instanceof ServerPlayerEntity player))
@@ -115,13 +123,14 @@ public class playerCmd
         }
 
         var storage = FactionStorage.get(source.getServer());
-        if (!storage.factionJoin(player.getUuid(), faction))
+        String currentFaction = storage.factionGet(player.getUuid());
+        if (currentFaction.equalsIgnoreCase(faction))
         {
-            source.sendError(Text.literal("You are already in faction: " + storage.factionGet(player.getUuid())
-                + ". Leave it before joining another."));
+            source.sendError(Text.literal("You are already in this faction."));
             return 0;
         }
 
+        storage.factionSet(player.getUuid(), faction);
         FactionLeave.cancelForFactionChange(player);
         FactionStorage.announceJoin(source.getServer(), player, faction, color);
         return 1;

@@ -8,7 +8,9 @@ import java.nio.file.Path;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import com.google.gson.JsonObject;
 import com.mojang.datafixers.DataFixerBuilder;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.SharedConstants;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.world.GameMode;
@@ -18,6 +20,41 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PlayerLivesStateTest
 {
+    @Test
+    void immunityBlocksLifeLossAndEliminationUntilDisabled()
+    {
+        var state = new PlayerLivesState();
+        UUID player = UUID.randomUUID();
+        state.loseLife(player);
+        state.loseLife(player);
+        state.loseLife(player);
+
+        state.setImmune(player, true);
+        assertFalse(state.isEliminated(player));
+        assertTrue(state.canChangeGameMode(player, GameMode.SURVIVAL));
+        state.reset(player);
+        assertEquals(3, state.loseLife(player));
+
+        var saved = PlayerLivesState.CODEC.encodeStart(JsonOps.INSTANCE, state).getOrThrow();
+        assertTrue(PlayerLivesState.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow().isImmune(player));
+
+        state.setImmune(player, false);
+        assertEquals(2, state.loseLife(player));
+    }
+
+    @Test
+    void loadsSavesFromBeforeImmunity()
+    {
+        UUID player = UUID.randomUUID();
+        var legacy = new JsonObject();
+        legacy.addProperty(player.toString(), 1);
+
+        var state = PlayerLivesState.CODEC.parse(JsonOps.INSTANCE, legacy).getOrThrow();
+
+        assertEquals(1, state.getLives(player));
+        assertFalse(state.isImmune(player));
+    }
+
     @Test
     void livesPersistAndOnlyResetPlayerCanLeaveSpectator(@TempDir Path directory)
     {

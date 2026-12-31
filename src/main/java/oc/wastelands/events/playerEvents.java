@@ -89,7 +89,7 @@ public class playerEvents {
 
     private static void enforceElimination(ServerPlayerEntity player)
     {
-        if (PlayerLivesState.get(player.getEntityWorld().getServer()).getLives(player.getUuid()) == 0
+        if (PlayerLivesState.get(player.getEntityWorld().getServer()).isEliminated(player.getUuid())
             && !player.isSpectator())
         {
             if (!player.changeGameMode(GameMode.SPECTATOR))
