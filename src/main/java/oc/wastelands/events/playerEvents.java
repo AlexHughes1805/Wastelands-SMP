@@ -34,7 +34,7 @@ public class playerEvents {
                 boolean slimekind = "slimekind".equalsIgnoreCase(SpeciesStorage.speciesGet(player));
                 if (slimeballTimer.tick(player.getUuid(), slimekind, () -> player.getRandom().nextInt(10)))
                 {
-                    player.dropItem(new ItemStack(Items.SLIME_BALL), false);
+                    player.dropItem(new ItemStack(Items.SLIME_BALL, player.getRandom().nextInt(3) + 1), false);
                 }
             }
         });
