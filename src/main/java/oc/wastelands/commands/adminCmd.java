@@ -1,5 +1,7 @@
 package oc.wastelands.commands;
 
+import java.util.List;
+
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
 import net.minecraft.command.argument.EntityArgumentType;
@@ -98,6 +100,35 @@ public class adminCmd
         .then(factionSpawnSet)
         .then(factionSpawnTeleport)
         .then(factionSpawnRemove)
+        .then(CommandManager.literal("factionSpawnTpAll").executes(ctx -> {
+            var source = ctx.getSource();
+            var server = source.getServer();
+            var storage = FactionStorage.get(server);
+            int teleported = 0;
+            int factionless = 0;
+            for (ServerPlayerEntity player : List.copyOf(server.getPlayerManager().getPlayerList()))
+            {
+                String faction = storage.factionGet(player.getUuid());
+                if ("none".equals(faction))
+                {
+                    factionless++;
+                }
+                else if (FactionSpawns.teleport(player, faction))
+                {
+                    teleported++;
+                }
+                else
+                {
+                    source.sendError(Text.literal("Could not teleport " + player.getName().getString()
+                        + " to " + faction + " faction spawn"));
+                }
+            }
+            int teleportedCount = teleported;
+            int factionlessCount = factionless;
+            source.sendFeedback(() -> Text.literal("Teleported " + teleportedCount
+                + " players to their faction spawns; " + factionlessCount + " without a faction skipped"), true);
+            return teleported;
+        }))
         .then(CommandManager.literal("speciesSet").then(speciesTarget))
         .then(CommandManager.literal("augmentSet").then(augmentTarget))
         .then(CommandManager.literal("factionSet")

@@ -45,7 +45,7 @@ class PlayerHelpCommandTest
         assertEquals(1, messages.size());
         assertEquals(1, dispatcher.execute("oc help", source));
         Text help = messages.get(1);
-        assertEquals("Press K to open the status menu (default key). Documentation: [here]", help.getString());
+        assertEquals("Press K to open the status menu (default key). Mod documentation: [here]", help.getString());
         assertEquals(new ClickEvent.OpenUrl(URI.create(
             "https://docs.google.com/document/d/1v5v6e3Ejp7v9bUfRjpunesNpX_-cMkZUenFiqQHW8Rw/edit?usp=sharing")),
             help.getSiblings().getFirst().getStyle().getClickEvent());
