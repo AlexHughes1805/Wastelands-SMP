@@ -11,7 +11,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.ClickEvent;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
-import oc.wastelands.factions.FactionSpawns;
 import oc.wastelands.factions.FactionStorage;
 import oc.wastelands.species.SpeciesRegistry;
 import oc.wastelands.species.SpeciesStorage;
@@ -107,10 +106,6 @@ public class playerCmd
 
         FactionLeave.cancelForFactionChange(player);
         FactionStorage.announceJoin(source.getServer(), player, faction, color);
-        if (!FactionSpawns.teleport(player, faction))
-        {
-            player.sendMessage(Text.literal("Could not teleport to the faction spawn; contact an admin."));
-        }
         return 1;
     }
 

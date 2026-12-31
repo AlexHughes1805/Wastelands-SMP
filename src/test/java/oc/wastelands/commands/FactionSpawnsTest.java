@@ -6,11 +6,22 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.serialization.JsonOps;
+import net.minecraft.util.Formatting;
 import oc.wastelands.factions.FactionSpawns;
 import org.junit.jupiter.api.Test;
 
 class FactionSpawnsTest
 {
+    @Test
+    void teleportAllFeedbackShowsFactionCountsAndColors()
+    {
+        var feedback = adminCmd.factionSpawnTpAllFeedback(2, 3);
+
+        assertEquals("Teleported 2 Terra and 3 Zephyr players to spawn", feedback.getString());
+        assertEquals(Formatting.DARK_GREEN.getColorValue(), feedback.getSiblings().get(0).getStyle().getColor().getRgb());
+        assertEquals(Formatting.AQUA.getColorValue(), feedback.getSiblings().get(2).getStyle().getColor().getRgb());
+    }
+
     @Test
     void factionSpawnsSurviveSerializationAndRemainSeparate()
     {

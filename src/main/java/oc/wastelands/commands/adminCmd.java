@@ -105,17 +105,26 @@ public class adminCmd
             var server = source.getServer();
             var storage = FactionStorage.get(server);
             int teleported = 0;
-            int factionless = 0;
+            int terra = 0;
+            int zephyr = 0;
             for (ServerPlayerEntity player : List.copyOf(server.getPlayerManager().getPlayerList()))
             {
                 String faction = storage.factionGet(player.getUuid());
                 if ("none".equals(faction))
                 {
-                    factionless++;
+                    continue;
                 }
                 else if (FactionSpawns.teleport(player, faction))
                 {
                     teleported++;
+                    if ("Terra".equals(faction))
+                    {
+                        terra++;
+                    }
+                    else if ("Zephyr".equals(faction))
+                    {
+                        zephyr++;
+                    }
                 }
                 else
                 {
@@ -123,10 +132,9 @@ public class adminCmd
                         + " to " + faction + " faction spawn"));
                 }
             }
-            int teleportedCount = teleported;
-            int factionlessCount = factionless;
-            source.sendFeedback(() -> Text.literal("Teleported " + teleportedCount
-                + " players to their faction spawns; " + factionlessCount + " without a faction skipped"), true);
+            int terraCount = terra;
+            int zephyrCount = zephyr;
+            source.sendFeedback(() -> factionSpawnTpAllFeedback(terraCount, zephyrCount), true);
             return teleported;
         }))
         .then(CommandManager.literal("speciesSet").then(speciesTarget))
@@ -152,10 +160,6 @@ public class adminCmd
                         storage.factionSet(target.getUuid(), "Zephyr");
 
                         FactionStorage.announceJoin(ctx.getSource().getServer(), target, "Zephyr", Formatting.AQUA);
-                        if (!FactionSpawns.teleport(target, "Zephyr"))
-                        {
-                            ctx.getSource().sendError(Text.literal("Could not teleport player to Zephyr spawn"));
-                        }
                         return 1;
                     }
                 ))
@@ -178,10 +182,6 @@ public class adminCmd
                         storage.factionSet(target.getUuid(), "Terra");
 
                         FactionStorage.announceJoin(ctx.getSource().getServer(), target, "Terra", Formatting.DARK_GREEN);
-                        if (!FactionSpawns.teleport(target, "Terra"))
-                        {
-                            ctx.getSource().sendError(Text.literal("Could not teleport player to Terra spawn"));
-                        }
                         return 1;
                     }
                 )))
@@ -219,5 +219,14 @@ public class adminCmd
             )
 
         );
+    }
+
+    static Text factionSpawnTpAllFeedback(int terra, int zephyr)
+    {
+        return Text.literal("Teleported " + terra + " ")
+            .append(Text.literal("Terra").formatted(Formatting.DARK_GREEN))
+            .append(Text.literal(" and " + zephyr + " "))
+            .append(Text.literal("Zephyr").formatted(Formatting.AQUA))
+            .append(Text.literal(" players to spawn"));
     }
 }
