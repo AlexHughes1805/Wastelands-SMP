@@ -11,11 +11,13 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.GameMode;
 
 import oc.wastelands.augments.AugmentRegistry;
 import oc.wastelands.augments.AugmentStorage;
 import oc.wastelands.factions.FactionStorage;
 import oc.wastelands.factions.FactionSpawns;
+import oc.wastelands.lives.PlayerLivesState;
 import oc.wastelands.species.SpeciesRegistry;
 import oc.wastelands.species.SpeciesStorage;
 
@@ -100,6 +102,22 @@ public class adminCmd
         .then(factionSpawnSet)
         .then(factionSpawnTeleport)
         .then(factionSpawnRemove)
+        .then(CommandManager.literal("livesReset")
+            .then(CommandManager.argument("player", EntityArgumentType.player()).executes(ctx -> {
+                var source = ctx.getSource();
+                ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
+                var lives = PlayerLivesState.get(source.getServer());
+                boolean eliminated = lives.getLives(target.getUuid()) == 0;
+                lives.reset(target.getUuid());
+                if (eliminated && target.isSpectator() && !target.changeGameMode(GameMode.SURVIVAL))
+                {
+                    source.sendError(Text.literal("Lives were reset, but could not restore "
+                        + target.getName().getString() + " to survival mode"));
+                    return 0;
+                }
+                source.sendFeedback(() -> Text.literal("Reset " + target.getName().getString() + "'s lives to 3"), true);
+                return 1;
+            })))
         .then(CommandManager.literal("factionSpawnTpAll").executes(ctx -> {
             var source = ctx.getSource();
             var server = source.getServer();
@@ -206,6 +224,7 @@ public class adminCmd
 
                         FactionLeave.cancelForFactionChange(target);
                         storage.factionRemove(target.getUuid());
+                        FactionStorage.syncFaction(target);
 
                         ctx.getSource().getServer().getPlayerManager().broadcast((Text.literal(target.getName().getString()).formatted(Formatting.AQUA))
                             .append(Text.literal(" has been removed from the faction: ").formatted(Formatting.WHITE))

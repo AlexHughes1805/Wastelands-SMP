@@ -98,6 +98,7 @@ public class FactionLeave
                 case CANCELLED -> player.sendMessage(Text.literal("Faction removal cancelled."));
                 case CHANGED -> player.sendMessage(Text.literal("Your faction changed; faction removal cancelled."));
                 case LEFT -> {
+                    FactionStorage.syncFaction(player);
                     player.getEntityWorld().getServer().getPlayerManager().broadcast(
                         Text.literal(player.getName().getString()).formatted(Formatting.AQUA)
                             .append(Text.literal(" has left the faction: ").formatted(Formatting.WHITE))

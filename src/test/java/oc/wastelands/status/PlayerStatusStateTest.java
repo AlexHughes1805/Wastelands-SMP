@@ -11,6 +11,7 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.registry.DynamicRegistryManager;
 import oc.wastelands.network.SyncPlayerStatusPayload;
+import oc.wastelands.network.SyncFactionPayload;
 import oc.wastelands.network.UpdatePlayerStatusPayload;
 import org.junit.jupiter.api.Test;
 
@@ -59,6 +60,26 @@ class PlayerStatusStateTest
             buffer.clear();
             SyncPlayerStatusPayload.CODEC.encode(buffer, sync);
             assertEquals(sync, SyncPlayerStatusPayload.CODEC.decode(buffer));
+        }
+        finally
+        {
+            buffer.release();
+        }
+    }
+
+    @Test
+    void factionPacketsSurviveSerialization()
+    {
+        RegistryByteBuf buffer = new RegistryByteBuf(Unpooled.buffer(), DynamicRegistryManager.EMPTY);
+        try
+        {
+            for (String faction : new String[] { "Terra", "Zephyr", "none" })
+            {
+                buffer.clear();
+                var payload = new SyncFactionPayload(faction);
+                SyncFactionPayload.CODEC.encode(buffer, payload);
+                assertEquals(payload, SyncFactionPayload.CODEC.decode(buffer));
+            }
         }
         finally
         {

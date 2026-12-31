@@ -12,6 +12,7 @@ import net.minecraft.text.ClickEvent;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import oc.wastelands.factions.FactionStorage;
+import oc.wastelands.lives.PlayerLivesState;
 import oc.wastelands.species.SpeciesRegistry;
 import oc.wastelands.species.SpeciesStorage;
 
@@ -28,9 +29,26 @@ public class playerCmd
         }));
      }
 
+     static void attachLives(LiteralArgumentBuilder<ServerCommandSource> root)
+     {
+        root.then(LiteralArgumentBuilder.<ServerCommandSource>literal("viewLives").executes(ctx -> {
+            var source = ctx.getSource();
+            if (!(source.getEntity() instanceof ServerPlayerEntity player))
+            {
+                source.sendError(Text.literal("This command must be run by a player"));
+                return 0;
+            }
+
+            int lives = PlayerLivesState.get(source.getServer()).getLives(player.getUuid());
+            source.sendFeedback(() -> Text.literal("Lives remaining: " + lives), false);
+            return 1;
+        }));
+     }
+
      public static void attach(LiteralArgumentBuilder<ServerCommandSource> root)
      {
         attachHelp(root);
+        attachLives(root);
 
         root.then(CommandManager.literal("viewFaction")
             .executes(ctx -> {

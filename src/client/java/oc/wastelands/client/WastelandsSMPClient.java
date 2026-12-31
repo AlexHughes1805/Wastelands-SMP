@@ -17,6 +17,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.player.HungerManager;
 import net.minecraft.util.Identifier;
 import oc.wastelands.WastelandsSMP;
+import oc.wastelands.network.SyncFactionPayload;
 import oc.wastelands.network.SyncMaxFoodPayload;
 import oc.wastelands.network.SyncPlayerStatusPayload;
 import oc.wastelands.species.HungerCapacity;
@@ -69,9 +70,13 @@ public class WastelandsSMPClient implements ClientModInitializer
 			});
 		});
 
+		ClientPlayNetworking.registerGlobalReceiver(SyncFactionPayload.ID, (payload, context) ->
+			context.client().execute(() -> ClientFactionInventory.setFaction(payload.faction())));
+
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			maxFoodLevel = 20;
 			ClientPlayerStatuses.clear();
+			ClientFactionInventory.setFaction("none");
 		});
 
 		HudElementRegistry.attachElementAfter(

@@ -5,8 +5,10 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.world.TeleportTarget;
+import net.minecraft.world.GameMode;
 import oc.wastelands.factions.FactionSpawns;
 import oc.wastelands.factions.FactionStorage;
+import oc.wastelands.lives.PlayerLivesState;
 
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,6 +20,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ServerPlayerEntity.class)
 public class ServerPlayerEntityMixin
 {
+    @Inject(method = "changeGameMode", at = @At("HEAD"), cancellable = true)
+    private void wastelands$restrictEliminatedGameMode(GameMode gameMode, CallbackInfoReturnable<Boolean> cir)
+    {
+        ServerPlayerEntity player = (ServerPlayerEntity)(Object)this;
+        if (!PlayerLivesState.get(player.getEntityWorld().getServer()).canChangeGameMode(player.getUuid(), gameMode))
+        {
+            player.sendMessage(Text.literal("You have no lives left. An admin must reset your lives first."));
+            cir.setReturnValue(false);
+        }
+    }
+
     @Inject(method = "getRespawnTarget", at = @At("RETURN"), cancellable = true)
     private void wastelands$factionRespawn(boolean death, TeleportTarget.PostDimensionTransition transition,
         CallbackInfoReturnable<TeleportTarget> cir)
