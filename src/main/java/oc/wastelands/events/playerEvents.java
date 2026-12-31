@@ -1,9 +1,13 @@
 package oc.wastelands.events;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
@@ -21,6 +25,23 @@ public class playerEvents {
 
     public static void register()
     {
+        SlimeballDropTimer slimeballTimer = new SlimeballDropTimer();
+
+        ServerTickEvents.END_SERVER_TICK.register(server ->
+        {
+            for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+            {
+                boolean slimekind = "slimekind".equalsIgnoreCase(SpeciesStorage.speciesGet(player));
+                if (slimeballTimer.tick(player.getUuid(), slimekind, () -> player.getRandom().nextInt(10)))
+                {
+                    player.dropItem(new ItemStack(Items.SLIME_BALL), false);
+                }
+            }
+        });
+
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+            slimeballTimer.remove(handler.getPlayer().getUuid()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> slimeballTimer.clear());
 
         // when player joins the server
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
