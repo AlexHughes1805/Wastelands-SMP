@@ -22,10 +22,10 @@ public class SpeciesRegistry
 
         SPECIES.put("slimekind", new Species(
             false,
-            true,
+            false,
             true,
             1.0F,
-            1.25,
+            1.0,
             1.0,
             2.0
         ));

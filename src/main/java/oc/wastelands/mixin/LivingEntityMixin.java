@@ -58,4 +58,15 @@ public class LivingEntityMixin
         Augment augment = AugmentStorage.getAugmentObj(player);
         return originalDamage * (float)species.damageMultiplier * (float)augment.damageMultiplier;
     }
+
+    @Inject(method = "computeFallDamage", at = @At("RETURN"), cancellable = true)
+    private void wastelands$reduceSlimekindFallDamage(CallbackInfoReturnable<Integer> cir)
+    {
+        LivingEntity entity = (LivingEntity)(Object)this;
+        if (entity instanceof ServerPlayerEntity player
+            && "slimekind".equalsIgnoreCase(SpeciesStorage.speciesGet(player)))
+        {
+            cir.setReturnValue(Math.round(cir.getReturnValue() * 0.75F));
+        }
+    }
 }
