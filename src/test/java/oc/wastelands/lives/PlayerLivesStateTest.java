@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.datafixers.DataFixerBuilder;
 import com.mojang.serialization.JsonOps;
@@ -53,6 +54,27 @@ class PlayerLivesStateTest
 
         assertEquals(1, state.getLives(player));
         assertFalse(state.isImmune(player));
+    }
+
+    @Test
+    void loadsCurrentStateWithoutPendingRestoreFieldAndPersistsPendingRestores()
+    {
+        UUID player = UUID.randomUUID();
+        var saved = new JsonObject();
+        var savedLives = new JsonObject();
+        savedLives.addProperty(player.toString(), 0);
+        saved.add("lives", savedLives);
+        saved.add("immune", new JsonArray());
+
+        var state = PlayerLivesState.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+        assertFalse(state.hasPendingSurvivalRestore(player));
+
+        state.setPendingSurvivalRestore(player, true);
+        var roundTrip = PlayerLivesState.CODEC.parse(JsonOps.INSTANCE,
+            PlayerLivesState.CODEC.encodeStart(JsonOps.INSTANCE, state).getOrThrow()).getOrThrow();
+        assertTrue(roundTrip.hasPendingSurvivalRestore(player));
+        roundTrip.setPendingSurvivalRestore(player, false);
+        assertFalse(roundTrip.hasPendingSurvivalRestore(player));
     }
 
     @Test

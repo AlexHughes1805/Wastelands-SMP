@@ -25,26 +25,31 @@ public class PlayerLivesState extends PersistentState
         Codec.unboundedMap(Uuids.STRING_CODEC, Codec.intRange(0, MAX_LIVES));
     private static final Codec<PlayerLivesState> CURRENT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
         LIVES_CODEC.fieldOf("lives").forGetter(state -> Map.copyOf(state.lives)),
-        Uuids.STRING_CODEC.listOf().fieldOf("immune").forGetter(state -> List.copyOf(state.immune))
+        Uuids.STRING_CODEC.listOf().fieldOf("immune").forGetter(state -> List.copyOf(state.immune)),
+        Uuids.STRING_CODEC.listOf().optionalFieldOf("pending_survival_restores", List.of())
+            .forGetter(state -> List.copyOf(state.pendingSurvivalRestores))
     ).apply(instance, PlayerLivesState::new));
     // Older saves contain only the UUID-to-lives map
     public static final Codec<PlayerLivesState> CODEC = Codec.withAlternative(CURRENT_CODEC,
-        LIVES_CODEC.xmap(lives -> new PlayerLivesState(lives, List.of()), state -> Map.copyOf(state.lives)));
+        LIVES_CODEC.xmap(lives -> new PlayerLivesState(lives, List.of(), List.of()),
+            state -> Map.copyOf(state.lives)));
     static final PersistentStateType<PlayerLivesState> TYPE = new PersistentStateType<>(
         "wastelands_smp_player_lives", PlayerLivesState::new, CODEC, DataFixTypes.LEVEL);
 
     private final Map<UUID, Integer> lives;
     private final Set<UUID> immune;
+    private final Set<UUID> pendingSurvivalRestores;
 
     public PlayerLivesState()
     {
-        this(Map.of(), List.of());
+        this(Map.of(), List.of(), List.of());
     }
 
-    private PlayerLivesState(Map<UUID, Integer> lives, List<UUID> immune)
+    private PlayerLivesState(Map<UUID, Integer> lives, List<UUID> immune, List<UUID> pendingSurvivalRestores)
     {
         this.lives = new HashMap<>(lives);
         this.immune = new HashSet<>(immune);
+        this.pendingSurvivalRestores = new HashSet<>(pendingSurvivalRestores);
     }
 
     public static PlayerLivesState get(MinecraftServer server)
@@ -96,6 +101,19 @@ public class PlayerLivesState extends PersistentState
     public void setImmune(UUID player, boolean enabled)
     {
         if (enabled ? immune.add(player) : immune.remove(player))
+        {
+            markDirty();
+        }
+    }
+
+    public boolean hasPendingSurvivalRestore(UUID player)
+    {
+        return pendingSurvivalRestores.contains(player);
+    }
+
+    public void setPendingSurvivalRestore(UUID player, boolean pending)
+    {
+        if (pending ? pendingSurvivalRestores.add(player) : pendingSurvivalRestores.remove(player))
         {
             markDirty();
         }

@@ -89,13 +89,27 @@ public class playerEvents {
 
     private static void enforceElimination(ServerPlayerEntity player)
     {
-        if (PlayerLivesState.get(player.getEntityWorld().getServer()).isEliminated(player.getUuid())
-            && !player.isSpectator())
+        var lives = PlayerLivesState.get(player.getEntityWorld().getServer());
+        if (lives.isEliminated(player.getUuid()))
         {
-            if (!player.changeGameMode(GameMode.SPECTATOR))
+            lives.setPendingSurvivalRestore(player.getUuid(), false);
+            if (!player.isSpectator() && !player.changeGameMode(GameMode.SPECTATOR))
             {
                 WastelandsSMP.LOGGER.error("Could not put eliminated player {} into spectator mode", player.getUuid());
                 player.sendMessage(Text.literal("Could not enter spectator mode; contact an admin."));
+            }
+        }
+        else if (lives.hasPendingSurvivalRestore(player.getUuid()))
+        {
+            if (!player.isSpectator() || player.changeGameMode(GameMode.SURVIVAL))
+            {
+                lives.setPendingSurvivalRestore(player.getUuid(), false);
+            }
+            else
+            {
+                WastelandsSMP.LOGGER.error("Could not restore player {} to survival mode after an offline lives update",
+                    player.getUuid());
+                player.sendMessage(Text.literal("Could not enter survival mode; contact an admin."));
             }
         }
     }

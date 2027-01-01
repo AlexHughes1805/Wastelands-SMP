@@ -5,7 +5,6 @@ import java.util.List;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
-import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -72,28 +71,38 @@ public class adminCmd
             }));
         }
 
-        var speciesTarget = CommandManager.argument("player", EntityArgumentType.player());
+        var speciesTarget = CommandManager.argument("player", WhitelistPlayerArgumentType.INSTANCE);
         for (String speciesName : SpeciesRegistry.SPECIES.keySet().stream().sorted().toList())
         {
             speciesTarget.then(CommandManager.literal(speciesName).executes(ctx -> {
-                ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
-                SpeciesStorage.get(ctx.getSource().getServer()).speciesSet(target.getUuid(), speciesName);
-                SpeciesStorage.abilities(target);
+                var source = ctx.getSource();
+                var target = WhitelistPlayerArgumentType.resolve(source,
+                    ctx.getArgument("player", WhitelistPlayerArgumentType.Input.class));
+                SpeciesStorage.get(source.getServer()).speciesSet(target.uuid(), speciesName);
+                if (target.onlinePlayer() != null)
+                {
+                    SpeciesStorage.abilities(target.onlinePlayer());
+                }
                 ctx.getSource().sendFeedback(
-                    () -> Text.literal("Set " + target.getName().getString() + "'s species to " + speciesName), true);
+                    () -> Text.literal("Set " + target.name() + "'s species to " + speciesName), true);
                 return 1;
             }));
         }
 
-        var augmentTarget = CommandManager.argument("player", EntityArgumentType.player());
+        var augmentTarget = CommandManager.argument("player", WhitelistPlayerArgumentType.INSTANCE);
         for (String augmentName : AugmentRegistry.AUGMENT.keySet().stream().sorted().toList())
         {
             augmentTarget.then(CommandManager.literal(augmentName).executes(ctx -> {
-                ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
-                AugmentStorage.get(ctx.getSource().getServer()).augmentSet(target.getUuid(), augmentName);
-                AugmentStorage.abilities(target);
+                var source = ctx.getSource();
+                var target = WhitelistPlayerArgumentType.resolve(source,
+                    ctx.getArgument("player", WhitelistPlayerArgumentType.Input.class));
+                AugmentStorage.get(source.getServer()).augmentSet(target.uuid(), augmentName);
+                if (target.onlinePlayer() != null)
+                {
+                    AugmentStorage.abilities(target.onlinePlayer());
+                }
                 ctx.getSource().sendFeedback(
-                    () -> Text.literal("Set " + target.getName().getString() + "'s augment to " + augmentName), true);
+                    () -> Text.literal("Set " + target.name() + "'s augment to " + augmentName), true);
                 return 1;
             }));
         }
@@ -104,28 +113,46 @@ public class adminCmd
         .then(factionSpawnTeleport)
         .then(factionSpawnRemove)
         .then(CommandManager.literal("livesReset")
-            .then(CommandManager.argument("player", EntityArgumentType.player()).executes(ctx -> {
+            .then(CommandManager.argument("player", WhitelistPlayerArgumentType.INSTANCE).executes(ctx -> {
                 var source = ctx.getSource();
-                ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
+                var target = WhitelistPlayerArgumentType.resolve(source,
+                    ctx.getArgument("player", WhitelistPlayerArgumentType.Input.class));
                 var lives = PlayerLivesState.get(source.getServer());
-                boolean eliminated = lives.isEliminated(target.getUuid());
-                lives.reset(target.getUuid());
-                if (eliminated && target.isSpectator() && !target.changeGameMode(GameMode.SURVIVAL))
+                boolean eliminated = lives.isEliminated(target.uuid());
+                lives.reset(target.uuid());
+                if (eliminated && target.onlinePlayer() == null)
                 {
-                    source.sendError(Text.literal("Lives were reset, but could not restore "
-                        + target.getName().getString() + " to survival mode"));
-                    return 0;
+                    lives.setPendingSurvivalRestore(target.uuid(), true);
                 }
-                source.sendFeedback(() -> Text.literal("Reset " + target.getName().getString() + "'s lives to 3"), true);
+                else if (target.onlinePlayer() != null)
+                {
+                    lives.setPendingSurvivalRestore(target.uuid(), false);
+                    if (eliminated && target.onlinePlayer().isSpectator()
+                        && !target.onlinePlayer().changeGameMode(GameMode.SURVIVAL))
+                    {
+                        source.sendError(Text.literal("Lives were reset, but could not restore "
+                            + target.name() + " to survival mode"));
+                        return 0;
+                    }
+                }
+                source.sendFeedback(() -> Text.literal("Reset " + target.name() + "'s lives to 3"), true);
                 return 1;
             })))
         .then(CommandManager.literal("livesImmunity")
             .then(CommandManager.argument("enabled", BoolArgumentType.bool())
-                .executes(ctx -> setLivesImmunity(ctx.getSource(), ctx.getSource().getPlayerOrThrow(),
-                    BoolArgumentType.getBool(ctx, "enabled")))
-                .then(CommandManager.argument("player", EntityArgumentType.player())
-                    .executes(ctx -> setLivesImmunity(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player"),
-                        BoolArgumentType.getBool(ctx, "enabled"))))))
+                .executes(ctx -> {
+                    ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+                    var target = new WhitelistPlayerArgumentType.Target(player.getUuid(),
+                        player.getName().getString(), player);
+                    return setLivesImmunity(ctx.getSource(), target,
+                        BoolArgumentType.getBool(ctx, "enabled"));
+                })
+                .then(CommandManager.argument("player", WhitelistPlayerArgumentType.INSTANCE)
+                    .executes(ctx -> {
+                        var target = WhitelistPlayerArgumentType.resolve(ctx.getSource(),
+                            ctx.getArgument("player", WhitelistPlayerArgumentType.Input.class));
+                        return setLivesImmunity(ctx.getSource(), target, BoolArgumentType.getBool(ctx, "enabled"));
+                    }))))
         .then(CommandManager.literal("factionSpawnTpAll").executes(ctx -> {
             var source = ctx.getSource();
             var server = source.getServer();
@@ -166,106 +193,110 @@ public class adminCmd
         .then(CommandManager.literal("speciesSet").then(speciesTarget))
         .then(CommandManager.literal("augmentSet").then(augmentTarget))
         .then(CommandManager.literal("factionSet")
-            .then(CommandManager.argument("player", EntityArgumentType.player())
+            .then(CommandManager.argument("player", WhitelistPlayerArgumentType.INSTANCE)
                 .then(CommandManager.literal("zephyr")
-                .executes(ctx -> 
-                    {
-                        ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
-                        var storage = FactionStorage.get(ctx.getSource().getServer());
-                        String currentFaction = storage.factionGet(target.getUuid());
-
-                        if(!"none".equals(currentFaction)) // if the player is already in a faction, send an error
-                        {
-                            ctx.getSource().sendError(
-                                Text.literal(target.getName().getString() + " is already in faction: " + currentFaction)
-                            );
-                            return 0;
-                        }
-
-                        FactionLeave.cancelForFactionChange(target);
-                        storage.factionSet(target.getUuid(), "Zephyr");
-
-                        FactionStorage.announceJoin(ctx.getSource().getServer(), target, "Zephyr", Formatting.AQUA);
-                        return 1;
-                    }
-                ))
-            .then(CommandManager.literal("terra")
-                .executes(ctx ->
-                    {
-                        ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
-                        var storage = FactionStorage.get(ctx.getSource().getServer());
-                        String currentFaction = storage.factionGet(target.getUuid());
-
-                        if(!"none".equals(currentFaction)) // if the player is already in a faction, send an error
-                        {
-                            ctx.getSource().sendError(
-                                Text.literal(target.getName().getString() + " is already in faction: " + currentFaction)
-                            );
-                            return 0;
-                        }
-
-                        FactionLeave.cancelForFactionChange(target);
-                        storage.factionSet(target.getUuid(), "Terra");
-
-                        FactionStorage.announceJoin(ctx.getSource().getServer(), target, "Terra", Formatting.DARK_GREEN);
-                        return 1;
-                    }
-                )))
-            )
-
+                    .executes(ctx -> setFaction(ctx.getSource(),
+                        WhitelistPlayerArgumentType.resolve(ctx.getSource(),
+                            ctx.getArgument("player", WhitelistPlayerArgumentType.Input.class)),
+                        "Zephyr", Formatting.AQUA)))
+                .then(CommandManager.literal("terra")
+                    .executes(ctx -> setFaction(ctx.getSource(),
+                        WhitelistPlayerArgumentType.resolve(ctx.getSource(),
+                            ctx.getArgument("player", WhitelistPlayerArgumentType.Input.class)),
+                        "Terra", Formatting.DARK_GREEN)))))
         .then(CommandManager.literal("factionRemove")
-            .then(CommandManager.argument("player", EntityArgumentType.player())
-                .executes(ctx -> 
-                    {   
-                        ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
-
-                        var storage = FactionStorage.get(ctx.getSource().getServer());
-                        String currentFaction = storage.factionGet(target.getUuid());
-
-                        if("none".equals(currentFaction)) // if the target isn't in a faction send an error
-                        {
-                            ctx.getSource().sendError(
-                                Text.literal(target.getName().getString() + " is not in a faction")
-                            );
-                            return 0;
-                        }
-
-                        FactionLeave.cancelForFactionChange(target);
-                        storage.factionRemove(target.getUuid());
-                        FactionStorage.syncFaction(target);
-
-                        ctx.getSource().getServer().getPlayerManager().broadcast((Text.literal(target.getName().getString()).formatted(Formatting.AQUA))
-                            .append(Text.literal(" has been removed from the faction: ").formatted(Formatting.WHITE))
-                            .append(Text.literal(currentFaction).formatted(Formatting.RED, Formatting.UNDERLINE)),
-                            false);
-
-                        FactionStorage.refreshPlayerListName(ctx.getSource().getServer(), target);
-                        return 1;
-                    }
-                ))
-            )
-
+            .then(CommandManager.argument("player", WhitelistPlayerArgumentType.INSTANCE)
+                .executes(ctx -> removeFaction(ctx.getSource(),
+                    WhitelistPlayerArgumentType.resolve(ctx.getSource(),
+                        ctx.getArgument("player", WhitelistPlayerArgumentType.Input.class))))))
         );
     }
 
-    private static int setLivesImmunity(ServerCommandSource source, ServerPlayerEntity target, boolean enabled)
+    private static int setLivesImmunity(ServerCommandSource source, WhitelistPlayerArgumentType.Target target,
+        boolean enabled)
     {
         var lives = PlayerLivesState.get(source.getServer());
-        boolean wasEliminated = lives.isEliminated(target.getUuid());
-        lives.setImmune(target.getUuid(), enabled);
-        boolean eliminated = lives.isEliminated(target.getUuid());
+        boolean wasEliminated = lives.isEliminated(target.uuid());
+        lives.setImmune(target.uuid(), enabled);
+        boolean eliminated = lives.isEliminated(target.uuid());
 
         // Revive or re-eliminate players who are out of lives
-        if (wasEliminated != eliminated && target.isSpectator() != eliminated
-            && !target.changeGameMode(eliminated ? GameMode.SPECTATOR : GameMode.SURVIVAL))
+        ServerPlayerEntity onlinePlayer = target.onlinePlayer();
+        if (wasEliminated != eliminated && onlinePlayer == null)
         {
-            source.sendError(Text.literal("Immunity was changed, but could not update "
-                + target.getName().getString() + "'s game mode"));
-            return 0;
+            lives.setPendingSurvivalRestore(target.uuid(), !eliminated);
+        }
+        else if (onlinePlayer != null)
+        {
+            lives.setPendingSurvivalRestore(target.uuid(), false);
+            if (wasEliminated != eliminated && onlinePlayer.isSpectator() != eliminated
+                && !onlinePlayer.changeGameMode(eliminated ? GameMode.SPECTATOR : GameMode.SURVIVAL))
+            {
+                source.sendError(Text.literal("Immunity was changed, but could not update "
+                    + target.name() + "'s game mode"));
+                return 0;
+            }
         }
 
         source.sendFeedback(() -> Text.literal((enabled ? "Enabled" : "Disabled") + " lives immunity for "
-            + target.getName().getString()), true);
+            + target.name()), true);
+        return 1;
+    }
+
+    private static int setFaction(ServerCommandSource source, WhitelistPlayerArgumentType.Target target,
+        String faction, Formatting color)
+    {
+        var server = source.getServer();
+        var storage = FactionStorage.get(server);
+        String currentFaction = storage.factionGet(target.uuid());
+        if (!"none".equals(currentFaction))
+        {
+            source.sendError(Text.literal(target.name() + " is already in faction: " + currentFaction));
+            return 0;
+        }
+
+        ServerPlayerEntity onlinePlayer = target.onlinePlayer();
+        if (onlinePlayer != null)
+        {
+            FactionLeave.cancelForFactionChange(onlinePlayer);
+        }
+        storage.factionSet(target.uuid(), faction);
+        if (onlinePlayer != null)
+        {
+            FactionStorage.announceJoin(server, onlinePlayer, faction, color);
+        }
+        source.sendFeedback(() -> Text.literal("Set " + target.name() + "'s faction to " + faction), true);
+        return 1;
+    }
+
+    private static int removeFaction(ServerCommandSource source, WhitelistPlayerArgumentType.Target target)
+    {
+        var server = source.getServer();
+        var storage = FactionStorage.get(server);
+        String currentFaction = storage.factionGet(target.uuid());
+        if ("none".equals(currentFaction))
+        {
+            source.sendError(Text.literal(target.name() + " is not in a faction"));
+            return 0;
+        }
+
+        ServerPlayerEntity onlinePlayer = target.onlinePlayer();
+        if (onlinePlayer != null)
+        {
+            FactionLeave.cancelForFactionChange(onlinePlayer);
+        }
+        storage.factionRemove(target.uuid());
+        if (onlinePlayer != null)
+        {
+            FactionStorage.syncFaction(onlinePlayer);
+            server.getPlayerManager().broadcast(
+                Text.literal(target.name()).formatted(Formatting.AQUA)
+                    .append(Text.literal(" has been removed from the faction: ").formatted(Formatting.WHITE))
+                    .append(Text.literal(currentFaction).formatted(Formatting.RED, Formatting.UNDERLINE)),
+                false);
+            FactionStorage.refreshPlayerListName(server, onlinePlayer);
+        }
+        source.sendFeedback(() -> Text.literal("Removed " + target.name() + " from faction " + currentFaction), true);
         return 1;
     }
 
